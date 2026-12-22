@@ -1,58 +1,112 @@
-# Teams to work log
+# Teams work log bot
 
-Post in a private Teams channel and the note is added to today's entry in `YYYY/YYYY-MM.md`.
+Post in a private Teams channel to update `YYYY/YYYY-MM.md`, and get reminders and alerts in the Flow bot chat.
 
-Teams channel -> Power Automate -> GitHub `repository_dispatch` -> `daily-note.yml` -> work log -> iCloud calendar workflow
+## How it fits together
 
-## Create the flow
+| Direction | Path |
+|---|---|
+| Notes | Teams channel -> Power Automate -> `repository_dispatch` `daily-note` -> `note.py` -> work log -> Update iCloud |
+| Reminders | Scheduled flow -> `repository_dispatch` `daily-reminder` -> `reminder.py` -> webhook flow -> Flow bot chat |
+| Help and alerts | GitHub Actions -> webhook flow -> Flow bot chat |
 
-1. Sign in to https://make.powerautomate.com with the work account that owns the Teams team.
-2. Choose **Create from blank** and create an automated cloud flow.
-3. Trigger: **When a new channel message is added** (Microsoft Teams). Select the team and the notes channel (private, Posts layout).
-4. Add action: **Html to text** (Content Conversion). Content: **Message body content** from the trigger.
-5. Add action: **Create a repository dispatch event** (GitHub). Sign in as `shiba23115`.
-   - Repository Owner: `komorebidev`
-   - Repository Name: `time`
-   - Event Name: `daily-note`
-   - Payload, typed directly into the box:
+## Files
 
-     ```json
-     { "note": "@{trim(body('Html_to_text'))}" }
-     ```
-6. **Save**, post a test message and wait about 3 minutes.
+| File | Purpose |
+|---|---|
+| `.github/workflows/daily-note.yml` | Saves a note, starts the calendar workflow, reports failures |
+| `.github/workflows/daily-reminder.yml` | Morning message and evening nudge |
+| `.github/scripts/note.py` | Reads each command and edits the log |
+| `.github/scripts/reminder.py` | Builds the reminder messages |
+| `.github/scripts/worklog.py` | Shared helpers |
+| `.github/scripts/notify.py` | Failure alert |
 
-## Use
+## Accounts and secrets
+
+- Power Automate: the work account that owns the Teams team.
+- GitHub connector in the flows: `shiba23115`.
+- Repository owner: `komorebidev` (needed to manage secrets).
+- Actions secret `TEAMS_WEBHOOK_URL`: the URL from the webhook flow. Anyone who has it can trigger the flow, so never commit or share it.
+
+## Power Automate flows
+
+All are made at https://make.powerautomate.com.
+
+### 1. Notes (channel to GitHub)
+
+1. **Create from blank**, automated cloud flow.
+2. Trigger: **When a new channel message is added**. Pick the team and notes channel (private, Posts layout).
+3. **Html to text** (Content Conversion). Content: **Message body content**.
+4. **Create a repository dispatch event** (GitHub): owner `komorebidev`, repository `time`, event name `daily-note`, payload typed into the box:
+
+   ```json
+   { "note": "@{trim(body('Html_to_text'))}" }
+   ```
+
+### 2. Bot messages (GitHub to chat)
+
+1. **Create > Instant cloud flow**.
+2. Trigger: **When a Teams webhook request is received**. Who can trigger: **Anyone**.
+3. **Post message in a chat or channel**: Flow bot, Chat with Flow bot, your work email. Message (fx): `triggerBody()?['text']`.
+4. Save, copy the HTTP URL and store it as `TEAMS_WEBHOOK_URL` under **Settings > Secrets and variables > Actions**.
+
+### 3. Morning reminder (09:00)
+
+1. **Create > Scheduled cloud flow**, repeating every 1 week.
+2. Recurrence: Monday to Friday, time zone (UTC+09:00) Osaka, Sapporo, Tokyo, hour `9`, minute `0`.
+3. **Create a repository dispatch event**: owner `komorebidev`, repository `time`, event name `daily-reminder`, payload `{}`.
+
+### 4. Evening nudge (17:00)
+
+A copy of flow 3 (**Save as**, then turn it on) with hour `17` and payload:
+
+```json
+{ "mode": "evening" }
+```
+
+## Commands
 
 Start a new post for each message. Replies are ignored.
 
 | Message | Result |
 |---|---|
-| any text | Adds a bullet under today |
-| `fix: new text` | Replaces today's last bullet |
-| `undo` | Removes today's last bullet |
-| `wfh`, `onsite`, `off` | Sets today's status |
+| any text | Adds a bullet under today (one per line) |
+| `same` | Copies the previous workday's tasks, skipping ones already there |
+| `fix: new text` | Replaces the day's last bullet |
+| `undo` | Removes the day's last bullet |
+| `wfh`, `onsite`, `off` | Sets the day's status |
 | `office` | Clears the status |
-| `help` or `/help` | Sends this list to your Flow bot chat |
-| `same` | Copies the previous workday's tasks into today |
 | `tomorrow: task` | Adds to the next weekday |
 | `12/28: task`, `12/28 wfh` | Adds to or sets another date |
+| `help` or `/help` | Sends the instructions to the Flow bot chat |
 
-## Reminders and failure alerts
+- `fix:` and `undo` also act on bullets typed by hand.
+- Before a task, a date needs a colon. Without one, only a status (such as `wfh`) is read as dated.
+- `same` sends no message when there is nothing new to copy.
 
-Messages arrive in your Flow bot chat. Type replies in the notes channel.
+## Automatic messages
 
-1. Automated flow: trigger **When a Teams webhook request is received** (Anyone), then **Post message in a chat or channel** (Flow bot, Chat with Flow bot, your email). Message: `triggerBody()?['text']`.
-2. Add the trigger URL as the repository secret `TEAMS_WEBHOOK_URL`. Never commit the URL.
-3. Two scheduled flows, Monday to Friday, time zone (UTC+09:00) Tokyo, each with **Create a repository dispatch event** and event name `daily-reminder`:
-   - 09:00, payload `{}`
-   - 17:00, payload `{ "mode": "evening" }`
+Sent on weekdays, but not on `off` days or holidays marked 🎌.
 
-Weekends, `off` days and holidays marked 🎌 are skipped.
+- 09:00: today's tasks and the previous workday's tasks.
+- 17:00: a nudge, only if no task was added today.
+- Any time: an alert with a link when a run fails.
 
 ## Troubleshooting
 
-1. Flow run history: did the flow run, and did every step succeed?
-2. Repository **Actions** tab: did **Daily note** run, followed by **Update iCloud**?
+| Symptom | Check |
+|---|---|
+| Note not saved | Flow 1 run history, then the **Daily note** run under **Actions** |
+| Calendar not updated | The **Update iCloud** run |
+| Run is green but no chat message | Flow 2 run history. An evening run stays silent if a task was added |
+| Run is red | Open the failed step. Check that `TEAMS_WEBHOOK_URL` is set |
+| No reminder | Flow 3 or 4 is turned on, and its run history |
+| Flows stop working | Sign in again to the Teams and GitHub connections |
 
-This repository is public, so every note posted is publicly visible.
-The words "remote", "leave" or "holiday" in a note can change how the calendar shows that day.
+A note usually takes a few minutes, because the channel trigger checks periodically.
+
+## Good to know
+
+- This repository is public, so every note is publicly visible. Leave out customer names and secrets.
+- The words "remote", "leave" or "holiday" in a note can change how the calendar shows that day.
+- The flows belong to one work account and stop if that account is closed.
