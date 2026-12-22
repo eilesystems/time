@@ -1,0 +1,29 @@
+name: Daily reminder
+on:
+  repository_dispatch:
+    types: [daily-reminder]
+
+permissions:
+  contents: read
+
+jobs:
+  remind:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: ${{ github.event.repository.default_branch }}
+          fetch-depth: 0      # the evening check compares with this morning
+      - name: Send the reminder to Teams
+        env:
+          TZ: Asia/Tokyo
+          MODE: ${{ github.event.client_payload.mode }}
+          TEAMS_WEBHOOK_URL: ${{ secrets.TEAMS_WEBHOOK_URL }}
+        run: python3 .github/scripts/reminder.py
+      - name: Tell me it failed
+        if: failure()
+        env:
+          WHAT: The reminder
+          RUN_URL: ${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}
+          TEAMS_WEBHOOK_URL: ${{ secrets.TEAMS_WEBHOOK_URL }}
+        run: python3 .github/scripts/notify.py

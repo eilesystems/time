@@ -24,6 +24,7 @@ jobs:
           TZ: Asia/Tokyo
           GH_TOKEN: ${{ github.token }}
           BRANCH: ${{ github.event.repository.default_branch }}
+          TEAMS_WEBHOOK_URL: ${{ secrets.TEAMS_WEBHOOK_URL }}
         run: |
           python3 .github/scripts/note.py
           git config user.name "github-actions[bot]"
@@ -34,3 +35,11 @@ jobs:
           git pull --rebase
           git push
           gh workflow run updateAppleAction.yml --ref "$BRANCH"
+      - name: Tell me it failed
+        if: failure()
+        env:
+          WHAT: Saving your note
+          NOTE: ${{ github.event.client_payload.note }}
+          RUN_URL: ${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}
+          TEAMS_WEBHOOK_URL: ${{ secrets.TEAMS_WEBHOOK_URL }}
+        run: python3 .github/scripts/notify.py
