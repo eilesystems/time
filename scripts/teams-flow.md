@@ -20,6 +20,7 @@ Post in a private Teams channel to update `YYYY/YYYY-MM.md`, and get reminders a
 | `.github/scripts/reminder.py` | Builds the reminder messages |
 | `.github/scripts/worklog.py` | Shared helpers |
 | `.github/scripts/notify.py` | Failure alert |
+| `.github/scripts/confirm.py` | Confirmation after a note is saved |
 
 ## Accounts and secrets
 
@@ -82,7 +83,7 @@ Start a new post for each message. Replies are ignored.
 
 - `fix:` and `undo` also act on bullets typed by hand.
 - Before a task, a date needs a colon. Without one, only a status (such as `wfh`) is read as dated.
-- `same` sends no message when there is nothing new to copy.
+- `same` replies **Nothing changed** when there is nothing new to copy.
 
 ## Automatic messages
 
@@ -90,6 +91,7 @@ Sent on weekdays, but not on `off` days or holidays marked 🎌.
 
 - 09:00: today's tasks and the previous workday's tasks.
 - 17:00: a nudge, only if no task was added today.
+- After each note: **Saved** (or **Nothing changed**) with that day's tasks.
 - Any time: an alert with a link when a run fails.
 
 ## Troubleshooting

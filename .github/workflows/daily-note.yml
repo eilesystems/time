@@ -19,6 +19,7 @@ jobs:
         with:
           ref: ${{ github.event.repository.default_branch }}
       - name: Update the log and calendar
+        id: save
         env:
           NOTE: ${{ github.event.client_payload.note }}
           TZ: Asia/Tokyo
@@ -34,7 +35,16 @@ jobs:
           git commit -m "Update daily note"
           git pull --rebase
           git push
+          echo "changed=true" >> "$GITHUB_OUTPUT"
           gh workflow run updateAppleAction.yml --ref "$BRANCH"
+      - name: Confirm in Teams
+        continue-on-error: true   # the note is already saved
+        env:
+          NOTE: ${{ github.event.client_payload.note }}
+          CHANGED: ${{ steps.save.outputs.changed }}
+          TZ: Asia/Tokyo
+          TEAMS_WEBHOOK_URL: ${{ secrets.TEAMS_WEBHOOK_URL }}
+        run: python3 .github/scripts/confirm.py
       - name: Tell me it failed
         if: failure()
         env:
