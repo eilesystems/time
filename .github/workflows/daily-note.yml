@@ -1,0 +1,36 @@
+name: Daily note
+on:
+  repository_dispatch:
+    types: [daily-note]
+
+permissions:
+  contents: write
+  actions: write      # to start the calendar workflow
+
+concurrency:
+  group: daily-note
+  queue: max
+
+jobs:
+  update:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: ${{ github.event.repository.default_branch }}
+      - name: Update the log and calendar
+        env:
+          NOTE: ${{ github.event.client_payload.note }}
+          TZ: Asia/Tokyo
+          GH_TOKEN: ${{ github.token }}
+          BRANCH: ${{ github.event.repository.default_branch }}
+        run: |
+          python3 .github/scripts/note.py
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add -- '20*/*.md'
+          if git diff --cached --quiet; then echo "Nothing changed"; exit 0; fi
+          git commit -m "Update daily note"
+          git pull --rebase
+          git push
+          gh workflow run updateAppleAction.yml --ref "$BRANCH"
