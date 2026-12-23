@@ -29,6 +29,8 @@ Post in a private Teams channel to update `YYYY/YYYY-MM.md`, and get reminders a
 - Repository owner: `komorebidev` (needed to manage secrets).
 - Actions secret `TEAMS_WEBHOOK_URL`: the URL from the webhook flow. Anyone who has it can trigger the flow, so never commit or share it.
 
+- Optional Actions secret `TEAMS_CHANNEL_URL`: the notes channel link (channel **...** menu, copy the link). Adds a link to the 09:00 and 17:00 messages.
+
 ## Power Automate flows
 
 All are made at https://make.powerautomate.com.

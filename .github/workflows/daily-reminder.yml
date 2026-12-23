@@ -19,6 +19,7 @@ jobs:
           TZ: Asia/Tokyo
           MODE: ${{ github.event.client_payload.mode }}
           TEAMS_WEBHOOK_URL: ${{ secrets.TEAMS_WEBHOOK_URL }}
+          TEAMS_CHANNEL_URL: ${{ secrets.TEAMS_CHANNEL_URL }}
         run: python3 .github/scripts/reminder.py
       - name: Tell me it failed
         if: failure()

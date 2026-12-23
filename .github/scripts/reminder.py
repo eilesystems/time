@@ -24,6 +24,12 @@ def listing(tasks):
     return [f"• {html.escape(task)}" for task in tasks] or ["Nothing logged."]
 
 
+def channel_link():
+    """A clickable link to the notes channel, if its secret is set."""
+    url = os.environ.get("TEAMS_CHANNEL_URL", "").strip()
+    return f'<br><a href="{html.escape(url)}">Open your notes channel</a>' if url else ""
+
+
 def main():
     day = today()
     meta, tasks = read_day(day)
@@ -33,7 +39,7 @@ def main():
     if os.environ.get("MODE") == "evening":
         if added_today(day, tasks):
             return
-        send("Nothing has been added to today's log yet. Post your tasks in your notes channel, or send <b>same</b>.")
+        send("Nothing has been added to today's log yet. Post your tasks in your notes channel, or send <b>same</b>." + channel_link())
         return
 
     status = f", {meta}" if meta else ""
@@ -43,7 +49,7 @@ def main():
     if previous:
         body += [f"Previous workday ({previous:%a %m/%d}):"] + listing(earlier)
     body.append("What are you working on today? Post each task in your notes channel, or send <b>same</b>.")
-    send("<br>".join(body))
+    send("<br>".join(body) + channel_link())
 
 
 if __name__ == "__main__":
