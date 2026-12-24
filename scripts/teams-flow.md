@@ -26,7 +26,7 @@ Post in a private Teams channel to update `YYYY/YYYY-MM.md`, and get reminders a
 
 - Power Automate: the work account that owns the Teams team.
 - GitHub connector in the flows: `shiba23115`.
-- Repository owner: `komorebidev` (needed to manage secrets).
+- Repository owner: `eilesystems` (needed to manage secrets).
 - Actions secret `TEAMS_WEBHOOK_URL`: the URL from the webhook flow. Anyone who has it can trigger the flow, so never commit or share it.
 
 - Optional Actions secret `TEAMS_CHANNEL_URL`: the notes channel link (channel **...** menu, copy the link). Adds a link to the 09:00 and 17:00 messages.
@@ -40,7 +40,7 @@ All are made at https://make.powerautomate.com.
 1. **Create from blank**, automated cloud flow.
 2. Trigger: **When a new channel message is added**. Pick the team and notes channel (private, Posts layout).
 3. **Html to text** (Content Conversion). Content: **Message body content**.
-4. **Create a repository dispatch event** (GitHub): owner `komorebidev`, repository `time`, event name `daily-note`, payload typed into the box:
+4. **Create a repository dispatch event** (GitHub): owner `eilesystems`, repository `time`, event name `daily-note`, payload typed into the box:
 
    ```json
    { "note": "@{trim(body('Html_to_text'))}" }
@@ -57,7 +57,7 @@ All are made at https://make.powerautomate.com.
 
 1. **Create > Scheduled cloud flow**, repeating every 1 week.
 2. Recurrence: Monday to Friday, time zone (UTC+09:00) Osaka, Sapporo, Tokyo, hour `9`, minute `0`.
-3. **Create a repository dispatch event**: owner `komorebidev`, repository `time`, event name `daily-reminder`, payload `{}`.
+3. **Create a repository dispatch event**: owner `eilesystems`, repository `time`, event name `daily-reminder`, payload `{}`.
 
 ### 4. Evening nudge (17:00)
 

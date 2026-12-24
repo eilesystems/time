@@ -5,7 +5,7 @@ from dotenv import load_dotenv
 
 load_dotenv()
 
-OWNER = "komorebidev"
+OWNER = "eilesystems"
 REPOSITORY = "time"
 
 
